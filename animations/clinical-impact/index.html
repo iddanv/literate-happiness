@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movement — Clinically Proven Impact</title>
+
+<!--
+  ════════════════════════════════════════════════════════════════════
+  CLINICAL IMPACT — KPI ANIMATION (16:9, designed at 1920×1080)
+
+  Sequence:  −18% Type 2 Diabetes → −9% Stroke → −5% Heart Disease
+             → convergence into a final proof statement + 3 stat cards.
+
+  • No external animation libraries — CSS + requestAnimationFrame only.
+  • The big number is ONE reusable element that counts between values.
+  • All timing lives in CONFIG (seconds) at the top of the <script>.
+  • Click anywhere (or press R) to replay. Add ?loop to the URL to
+    auto-loop the whole sequence.
+  • Logos are inline-SVG placeholders — see the "LOGOS" comment block
+    below for how to swap in real image files.
+  ════════════════════════════════════════════════════════════════════
+-->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    background: #ffffff;
+    overflow: hidden;
+    font-family: 'Poppins', -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ── Stage: fixed 1920×1080 canvas, scaled to fit the viewport ── */
+  .stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1920px;
+    height: 1080px;
+    transform: translate(-50%, -50%);
+    background: #ffffff;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* ── Background brand mark (light gray, right side) ── */
+  .bg-mark {
+    position: absolute;
+    right: 110px;
+    top: 160px;
+    width: 620px;
+    z-index: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .bg-mark svg { display: block; width: 100%; height: auto; }
+
+  /* ── Top-right cluster: logos + "Clinically proven Impact" ── */
+  .cluster {
+    position: absolute;
+    top: 62px;
+    right: 84px;
+    display: flex;
+    align-items: center;
+    gap: 34px;
+    z-index: 10;
+    opacity: 0;
+  }
+  .logo-slot { display: block; }
+  .logo-slot svg, .logo-slot img { display: block; width: auto; }
+  #logo-badge   svg, #logo-badge   img { height: 122px; }
+  #logo-harvard svg, #logo-harvard img { height: 116px; }
+  .cluster-text {
+    font-size: 33px;
+    font-weight: 500;
+    line-height: 1.24;
+    letter-spacing: -0.01em;
+    color: #0a0a0b;
+  }
+
+  /* ── Hero statistic (left half) ── */
+  .hero {
+    position: absolute;
+    left: 120px;
+    top: 0;
+    width: 1080px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding-top: 90px;
+    z-index: 20;
+    opacity: 0;
+    transform: translateY(28px);
+    pointer-events: none;
+  }
+  .stat-row {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    font-size: 360px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1;
+    color: #0a0a0b;
+    font-variant-numeric: tabular-nums;
+    will-change: transform, filter, opacity;
+  }
+  .glyphs { position: relative; display: inline-block; white-space: nowrap; }
+  .digits-window {
+    display: inline-block;
+    overflow: visible;
+    text-align: left;
+  }
+  .down-arrow {
+    position: absolute;
+    left: calc(100% + 42px);
+    top: 50%;
+    transform: translateY(-54%);
+  }
+  .down-arrow svg { display: block; height: 118px; width: auto; }
+  /* width measurer — must inherit the exact hero number font */
+  .measurer {
+    position: absolute;
+    visibility: hidden;
+    white-space: pre;
+    pointer-events: none;
+  }
+
+  .stat-label {
+    position: relative;
+    width: 100%;
+    height: 84px;
+    margin-top: 34px;
+  }
+  .label-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    text-align: center;
+    font-size: 54px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: #0a0a0b;
+    opacity: 0;
+    will-change: transform, filter, opacity;
+  }
+
+  /* ── Final state: statement + stat cards ── */
+  .final {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 72px;
+    z-index: 15;
+    pointer-events: none;
+  }
+  .statement {
+    text-align: center;
+    opacity: 0;
+    transform: translateY(26px);
+    will-change: transform, opacity;
+  }
+  .statement-l1 {
+    font-size: 66px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.18;
+    color: #0a0a0b;
+  }
+  .statement-l2 {
+    font-size: 66px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.18;
+    color: #8b93a1;
+  }
+  .cards { display: flex; gap: 32px; }
+  .card {
+    min-width: 304px;
+    padding: 36px 46px 32px;
+    background: #ffffff;
+    border: 1px solid #ececef;
+    border-radius: 20px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    text-align: center;
+    opacity: 0;
+    transform: translateY(16px);
+    will-change: transform, opacity;
+  }
+  .card-num {
+    font-size: 56px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    color: #0a0a0b;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-label {
+    margin-top: 12px;
+    font-size: 20px;
+    font-weight: 500;
+    color: #6b7280;
+  }
+
+  /* ── Bottom brand bar ── */
+  .bottom-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 24px;
+    background: #0b1b33;
+    z-index: 5;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+
+  <!-- Background geometric brand mark (decorative) -->
+  <div class="bg-mark" id="bgMark" aria-hidden="true">
+    <svg viewBox="0 0 640 960" fill="#ececec" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="540" cy="110" r="78"/>
+      <polygon points="60,170 430,540 430,690 60,320"/>
+      <polygon points="60,580 300,820 300,960 60,720"/>
+    </svg>
+  </div>
+
+  <!--
+    ═══ LOGOS ═══════════════════════════════════════════════════════
+    The two <svg> blocks below are PLACEHOLDERS.
+    To use the real assets, replace the inline <svg> inside each slot
+    with an image tag, e.g.:
+
+        <span class="logo-slot" id="logo-badge">
+          <img src="clalit-badge.png" alt="Clalit — research backed">
+        </span>
+
+    Each slot auto-sizes by height (see #logo-badge / #logo-harvard
+    rules in the CSS).
+    ═════════════════════════════════════════════════════════════════
+  -->
+  <div class="cluster" id="cluster">
+
+    <!-- Placeholder: round "Clinically proven / research backed" seal -->
+    <span class="logo-slot" id="logo-badge">
+      <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Clinically proven, research backed seal">
+        <circle cx="60" cy="60" r="58" fill="#15355e"/>
+        <circle cx="60" cy="60" r="54" fill="none" stroke="#c8a45d" stroke-width="1.6"/>
+        <circle cx="60" cy="60" r="37" fill="#0e2747" stroke="#c8a45d" stroke-width="1.2"/>
+        <defs>
+          <path id="seal-arc-top" d="M 16 60 A 44 44 0 0 1 104 60"/>
+          <path id="seal-arc-bottom" d="M 18 60 A 42 42 0 0 0 102 60"/>
+        </defs>
+        <text font-size="9.5" fill="#d9b36c" letter-spacing="2" font-family="Georgia, 'Times New Roman', serif">
+          <textPath href="#seal-arc-top" startOffset="50%" text-anchor="middle">CLINICALLY PROVEN</textPath>
+        </text>
+        <text font-size="9.5" fill="#d9b36c" letter-spacing="3" font-family="Georgia, 'Times New Roman', serif">
+          <textPath href="#seal-arc-bottom" startOffset="50%" text-anchor="middle">IMPACT</textPath>
+        </text>
+        <rect x="27" y="51" width="66" height="17" rx="2.5" fill="#1b4b85" stroke="#c8a45d" stroke-width="1"/>
+        <text x="60" y="63" text-anchor="middle" font-size="7.5" fill="#e5c783" letter-spacing="1.2" font-family="Georgia, 'Times New Roman', serif">RESEARCH BACKED</text>
+        <circle cx="20" cy="60" r="1.6" fill="#c8a45d"/>
+        <circle cx="100" cy="60" r="1.6" fill="#c8a45d"/>
+      </svg>
+    </span>
+
+    <!-- Placeholder: Harvard "Veritas" shield -->
+    <span class="logo-slot" id="logo-harvard">
+      <svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Harvard shield">
+        <path d="M 8 6 H 92 V 52 C 92 86 74 106 50 116 C 26 106 8 86 8 52 Z" fill="#a41034"/>
+        <g font-family="Georgia, 'Times New Roman', serif" font-size="10" font-weight="bold" fill="#a41034" text-anchor="middle">
+          <rect x="17" y="24" width="27" height="21" rx="2" fill="#ffffff"/>
+          <rect x="56" y="24" width="27" height="21" rx="2" fill="#ffffff"/>
+          <rect x="36.5" y="58" width="27" height="21" rx="2" fill="#ffffff"/>
+          <text x="30.5" y="38.5">VE</text>
+          <text x="69.5" y="38.5">RI</text>
+          <text x="50" y="72.5">TAS</text>
+        </g>
+      </svg>
+    </span>
+
+    <div class="cluster-text">Clinically proven<br>Impact</div>
+  </div>
+
+  <!-- Hero statistic — ONE reusable number element -->
+  <div class="hero" id="hero">
+    <div class="stat-row" id="statRow">
+      <span class="glyphs" id="glyphs">
+        <span class="sign">&minus;</span><span class="digits-window" id="digitsWindow"><span class="digits" id="digits">18</span></span><span class="pct">%</span>
+        <span class="down-arrow" id="downArrow" aria-hidden="true">
+          <svg viewBox="0 0 90 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M 45 8 V 104 M 14 76 L 45 108 L 76 76" stroke="#0a0a0b" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </span>
+      <span class="measurer" id="measurer" aria-hidden="true"></span>
+    </div>
+    <div class="stat-label" id="labelBox">
+      <span class="label-line" id="labelA">Type 2 Diabetes</span>
+      <span class="label-line" id="labelB"></span>
+    </div>
+  </div>
+
+  <!-- Final convergence state -->
+  <div class="final" id="final">
+    <div class="statement" id="statement">
+      <div class="statement-l1">Clinically proven impact</div>
+      <div class="statement-l2">across key health risks</div>
+    </div>
+    <div class="cards" id="cards">
+      <div class="card">
+        <div class="card-num">&minus;18%</div>
+        <div class="card-label">Type 2 Diabetes</div>
+      </div>
+      <div class="card">
+        <div class="card-num">&minus;9%</div>
+        <div class="card-label">Stroke</div>
+      </div>
+      <div class="card">
+        <div class="card-num" id="dockNum">&minus;5%</div>
+        <div class="card-label">Heart Disease</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar" aria-hidden="true"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ── Timing (seconds) — tweak everything here ───────────────── */
+  const CONFIG = {
+    intro:     0.6,   // hero fade/rise in
+    hold1:     1.2,   // −18% Type 2 Diabetes
+    swap:      0.5,   // each number/label transition
+    hold2:     1.0,   // −9% Stroke
+    hold3:     1.0,   // −5% Heart Disease
+    converge:  0.9,   // convergence into the final layout
+    finalHold: 1.5,   // final state hold
+    loop:      false, // auto-restart after the final hold (or use ?loop)
+  };
+
+  const SEQ = [
+    { value: 18, label: 'Type 2 Diabetes' },
+    { value: 9,  label: 'Stroke' },
+    { value: 5,  label: 'Heart Disease' },
+  ];
+
+  const LOOP = CONFIG.loop || new URLSearchParams(location.search).has('loop');
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), bgMark = $('bgMark'), cluster = $('cluster');
+  const hero = $('hero'), statRow = $('statRow'), glyphs = $('glyphs');
+  const digits = $('digits'), digitsWindow = $('digitsWindow');
+  const downArrow = $('downArrow'), measurer = $('measurer');
+  const labelA = $('labelA'), labelB = $('labelB');
+  const statement = $('statement'), dockNum = $('dockNum');
+  const cards = [...document.querySelectorAll('.card')];
+
+  /* ── Fit the 1920×1080 stage into the viewport ──────────────── */
+  let stageScale = 1;
+  function fit() {
+    stageScale = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `translate(-50%, -50%) scale(${stageScale})`;
+  }
+  addEventListener('resize', fit);
+  fit();
+
+  /* ── Minimal rAF tween engine ───────────────────────────────── */
+  const activeTweens = new Set();
+  const timers = new Set();
+
+  function tween(dur, ease, update, done) {
+    const t0 = performance.now();
+    const handle = {};
+    activeTweens.add(handle);
+    (function frame(now) {
+      if (!activeTweens.has(handle)) return;
+      const p = Math.min(1, (now - t0) / (dur * 1000));
+      update(ease(p));
+      if (p < 1) requestAnimationFrame(frame);
+      else { activeTweens.delete(handle); if (done) done(); }
+    })(t0);
+    return handle;
+  }
+  function delay(t, fn) {
+    const id = setTimeout(() => { timers.delete(id); fn(); }, t * 1000);
+    timers.add(id);
+  }
+  function cancelAll() {
+    activeTweens.clear();
+    timers.forEach(clearTimeout);
+    timers.clear();
+  }
+
+  const linear       = (p) => p;
+  const easeOutCubic = (p) => 1 - Math.pow(1 - p, 3);
+  const easeOutQuart = (p) => 1 - Math.pow(1 - p, 4);
+  const easeInOutCubic = (p) => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  const easeInOutQuart = (p) => p < 0.5 ? 8 * p * p * p * p : 1 - Math.pow(-2 * p + 2, 4) / 2;
+
+  /* ── Number: one element, counted + width-smoothed ──────────── */
+  let displayed = SEQ[0].value;   // currently displayed (positive) integer
+  let windowW = 0, targetW = 0;   // smoothed width of the digits window
+
+  function measure(text) {
+    measurer.textContent = text;
+    return measurer.offsetWidth;
+  }
+  function renderNumber(v) {
+    const n = Math.round(v);
+    if (n !== displayed) {
+      displayed = n;
+      digits.textContent = String(n);
+      targetW = measure(String(n));
+    }
+  }
+  function setExact(n) {
+    displayed = n;
+    digits.textContent = String(n);
+    targetW = windowW = measure(String(n));
+    digitsWindow.style.width = windowW + 'px';
+  }
+  // Continuously eases the digits window toward the measured text width,
+  // so the "%" (and the centering) glides instead of snapping when the
+  // count drops from two digits to one.
+  (function widthLoop() {
+    requestAnimationFrame(widthLoop);
+    if (Math.abs(targetW - windowW) > 0.1) {
+      windowW += (targetW - windowW) * 0.22;
+      digitsWindow.style.width = windowW + 'px';
+    }
+  })();
+
+  /* ── Label crossfade (slide + blur, two stacked lines) ──────── */
+  let labelFront = labelA;
+  function swapLabel(text) {
+    const out = labelFront;
+    const inn = labelFront === labelA ? labelB : labelA;
+    labelFront = inn;
+    inn.textContent = text;
+    tween(0.26, easeOutCubic, (p) => {
+      out.style.opacity = String(1 - p);
+      out.style.transform = `translateY(${-30 * p}px)`;
+      out.style.filter = `blur(${8 * p}px)`;
+    });
+    delay(0.08, () => tween(0.34, easeOutQuart, (p) => {
+      inn.style.opacity = String(p);
+      inn.style.transform = `translateY(${34 * (1 - p)}px)`;
+      inn.style.filter = `blur(${8 * (1 - p)}px)`;
+    }));
+  }
+
+  /* ── One stat → next: count + subtle lift/blur envelope ─────── */
+  function transitionTo(step) {
+    const from = displayed;
+    const to = SEQ[step].value;
+    tween(CONFIG.swap, easeInOutQuart, (p) => renderNumber(from + (to - from) * p));
+    tween(CONFIG.swap, linear, (p) => {
+      const k = Math.sin(Math.PI * p);
+      statRow.style.filter = `blur(${5 * k}px)`;
+      statRow.style.transform = `translateY(${-16 * k}px)`;
+      statRow.style.opacity = String(1 - 0.15 * k);
+    }, () => {
+      statRow.style.filter = 'none';
+      statRow.style.transform = 'none';
+      statRow.style.opacity = '1';
+    });
+    swapLabel(SEQ[step].label);
+  }
+
+  /* ── Convergence: hero number docks into its card (FLIP) ────── */
+  function converge() {
+    const D = CONFIG.converge;
+
+    // Measure hero glyphs vs. the target card number, in stage-local px.
+    const g = glyphs.getBoundingClientRect();
+    const r = statRow.getBoundingClientRect();
+    const c = dockNum.getBoundingClientRect();
+    statRow.style.transformOrigin =
+      `${(g.left + g.width / 2 - r.left) / stageScale}px ${(g.top + g.height / 2 - r.top) / stageScale}px`;
+    const s  = c.height / g.height;
+    const dx = ((c.left + c.width / 2) - (g.left + g.width / 2)) / stageScale;
+    const dy = ((c.top + c.height / 2) - (g.top + g.height / 2)) / stageScale;
+
+    tween(D, easeInOutCubic, (p) => {
+      const k = Math.sin(Math.PI * p);
+      statRow.style.transform =
+        `translate(${dx * p}px, ${dy * p}px) scale(${1 + (s - 1) * p})`;
+      statRow.style.filter = `blur(${2.5 * k}px)`;
+    }, () => { statRow.style.filter = 'none'; });
+
+    // Hero label + arrow exit early.
+    tween(0.28, easeOutCubic, (p) => {
+      labelFront.style.opacity = String(1 - p);
+      labelFront.style.transform = `translateY(${12 * p}px)`;
+      labelFront.style.filter = `blur(${6 * p}px)`;
+      downArrow.style.opacity = String(1 - p);
+    });
+
+    // Crossfade: flying number out / docking card in.
+    delay(D * 0.60, () => tween(D * 0.35, linear, (p) => {
+      statRow.style.opacity = String(1 - p);
+    }));
+
+    // Final statement rises in.
+    delay(D * 0.18, () => tween(0.6, easeOutQuart, (p) => {
+      statement.style.opacity = String(p);
+      statement.style.transform = `translateY(${26 * (1 - p)}px)`;
+    }));
+
+    // Cards: the dock card first, then the earlier "echoes" ripple back.
+    const appear = (el, t, dur) => delay(t, () => tween(dur, easeOutQuart, (p) => {
+      el.style.opacity = String(p);
+      el.style.transform = `translateY(${16 * (1 - p)}px)`;
+    }));
+    appear(cards[2], D * 0.62, 0.30);
+    appear(cards[1], D * 0.74, 0.40);
+    appear(cards[0], D * 0.86, 0.40);
+  }
+
+  /* ── Intro / reset / timeline ───────────────────────────────── */
+  function intro() {
+    tween(0.5, easeOutCubic, (p) => { cluster.style.opacity = String(p); });
+    tween(0.8, easeOutCubic, (p) => { bgMark.style.opacity = String(p); });
+    tween(CONFIG.intro, easeOutQuart, (p) => {
+      hero.style.opacity = String(p);
+      hero.style.transform = `translateY(${28 * (1 - p)}px)`;
+    });
+  }
+
+  function reset() {
+    cancelAll();
+    stage.style.opacity = '1';
+    cluster.style.opacity = '0';
+    bgMark.style.opacity = '0';
+    hero.style.cssText = 'opacity:0; transform:translateY(28px)';
+    statRow.style.cssText = '';
+    downArrow.style.opacity = '1';
+    labelA.textContent = SEQ[0].label;
+    labelB.textContent = '';
+    labelA.style.cssText = 'opacity:1';
+    labelB.style.cssText = 'opacity:0';
+    labelFront = labelA;
+    statement.style.cssText = 'opacity:0; transform:translateY(26px)';
+    cards.forEach((c) => { c.style.cssText = 'opacity:0; transform:translateY(16px)'; });
+    setExact(SEQ[0].value);
+  }
+
+  function run() {
+    reset();
+    let t = 0;
+    intro();
+    t += CONFIG.intro + CONFIG.hold1;
+    delay(t, () => transitionTo(1));          // −18% → −9%, Stroke
+    t += CONFIG.swap + CONFIG.hold2;
+    delay(t, () => transitionTo(2));          // −9% → −5%, Heart Disease
+    t += CONFIG.swap + CONFIG.hold3;
+    delay(t, converge);                       // dock + final statement
+    t += CONFIG.converge + CONFIG.finalHold;
+    if (LOOP) {
+      delay(t, () => tween(0.45, easeInOutCubic,
+        (p) => { stage.style.opacity = String(1 - p); },
+        run));
+    }
+  }
+
+  /* ── Start (after fonts, so width measurement is correct) ───── */
+  const fontsReady = (document.fonts && document.fonts.ready)
+    ? document.fonts.ready : Promise.resolve();
+  Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1800))])
+    .then(() => requestAnimationFrame(run));
+  if (document.fonts && document.fonts.ready) {
+    // Safety: re-measure if fonts finish after the fallback timeout fired.
+    document.fonts.ready.then(() => { targetW = measure(digits.textContent); });
+  }
+
+  /* ── Replay: click anywhere or press R ──────────────────────── */
+  stage.addEventListener('click', run);
+  addEventListener('keydown', (e) => {
+    if (e.key === 'r' || e.key === 'R') run();
+  });
+})();
+</script>
+</body>
+</html>
