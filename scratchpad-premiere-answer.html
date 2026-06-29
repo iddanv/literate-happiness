@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>חיבור לפרמייר — מה אפשר ומה לא</title>
+<style>
+  :root{
+    --bg:#0e0f13; --card:#171922; --line:#2a2d3a;
+    --txt:#e8eaf0; --muted:#a3a8b8; --accent:#ff5c3d; --accent2:#3ddc97;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--txt);
+    font-family:"Heebo","Segoe UI","Arial",sans-serif;
+    direction:rtl; text-align:right; line-height:1.7;
+    padding:32px 18px;
+  }
+  .wrap{max-width:760px; margin:0 auto}
+  h1{
+    font-size:26px; margin:0 0 6px; font-weight:800;
+    border-right:5px solid var(--accent); padding-right:14px;
+  }
+  .sub{color:var(--muted); margin:0 0 26px; padding-right:14px}
+  .card{
+    background:var(--card); border:1px solid var(--line);
+    border-radius:14px; padding:20px 22px; margin:0 0 18px;
+  }
+  .card h2{font-size:19px; margin:0 0 12px; display:flex; align-items:center; gap:10px}
+  .tag{font-size:13px; font-weight:700; padding:3px 10px; border-radius:999px}
+  .no{background:rgba(255,92,61,.15); color:var(--accent)}
+  .yes{background:rgba(61,220,151,.15); color:var(--accent2)}
+  ul{margin:8px 0 0; padding-right:20px}
+  li{margin:8px 0}
+  b{color:#fff}
+  .big-no{
+    font-size:18px; font-weight:800; color:var(--accent);
+    background:rgba(255,92,61,.08); border:1px dashed var(--accent);
+    border-radius:12px; padding:16px 18px; margin:0 0 22px;
+  }
+  .step{
+    background:#11131a; border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px; margin:10px 0;
+  }
+  .step .num{
+    display:inline-flex; width:26px; height:26px; border-radius:50%;
+    background:var(--accent); color:#0e0f13; font-weight:800;
+    align-items:center; justify-content:center; margin-left:8px;
+  }
+  .note{color:var(--muted); font-size:14px; border-top:1px solid var(--line); padding-top:12px; margin-top:14px}
+  .ask{
+    background:linear-gradient(135deg,#1d2030,#171922);
+    border:1px solid var(--accent); border-radius:14px; padding:20px 22px;
+  }
+  .ask h2{color:var(--accent2)}
+  code{background:#0a0b0f; padding:2px 7px; border-radius:6px; font-size:13px; direction:ltr; display:inline-block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>🎬 חיבור לפרמייר — בלי לפזר עשן</h1>
+  <p class="sub">התשובה הישרה לשאלות שלך, מסודרת לקריאה מימין לשמאל</p>
+
+  <div class="big-no">
+    התשובה הקצרה: <u>לא</u> — אין לי חיבור חי לפרמייר פרו שרץ אצלך.
+    אין כאן Connector ייעודי. אני לא יכול להיכנס לסיקוונס פתוח, לתפוס קליפ,
+    לחתוך אותו על פריים מסוים או למחוק אותו בטיימליין שלך.
+  </div>
+
+  <div class="card">
+    <h2>✅ <span class="tag yes">מה כן יש לי</span></h2>
+    <ul>
+      <li><b>כלי וידאו ענן של Adobe</b> — חיתוך מהיר, שינוי יחס/רזולוציה (9:16 וכו'), רינדור, שליפת פריים בודד, קריאת מטא-דאטה.</li>
+      <li><b>Higgsfield</b> — ג'נרציית וידאו/תמונה/אודיו ב-AI, אפסקיילינג, motion control, דיבוב, חיזוי ויראליות.</li>
+      <li><b>Adobe Express / Firefly</b> — גרפיקה, טקסט קינטי, עיבוד תמונה.</li>
+    </ul>
+    <p class="note">כל אלה <b>מבוססי-קובץ / ענן</b> — לא שליטה על אפליקציית פרמייר שרצה על המחשב שלך.</p>
+  </div>
+
+  <div class="card">
+    <h2>🔌 איך כן עובדים מול פרמייר</h2>
+
+    <div class="step">
+      <span class="num">1</span><b>סקריפטים לפרמייר</b><br>
+      אני כותב לך <b>ExtendScript / UXP</b>. אתה מריץ דרך <code>File &gt; Scripts</code>,
+      והוא מבצע בפועל בטיימליין: חיתוך, מחיקה, סידור קליפים, מעברים.
+      אני כותב את "המוח" — פרמייר מבצע אצלך.
+    </div>
+
+    <div class="step">
+      <span class="num">2</span><b>קבצי החלפה (Interchange)</b><br>
+      אני מייצר <b>EDL / XML / FCPXML</b> עם רשימת החיתוכים, נקודות in/out וסדר הקליפים.
+      אתה עושה Import בפרמייר → מקבל סיקוונס בנוי לפי התוכנית.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>💾 לגבי "סיקוונס מגובה"</h2>
+    <p style="margin:0">
+      בשתי הדרכים — הפעולות קורות <b>אצלך במחשב, בפרויקט שלך</b>. אני לא נוגע במקור.
+      גיבוי לפני הרצה הוא באחריותך, אבל היתרון: אתה שולט, רואה כל שינוי, ויכול לעשות Undo.
+    </p>
+  </div>
+
+  <div class="ask">
+    <h2>👈 מה הכיוון?</h2>
+    <p style="margin:0 0 8px">
+      אם המטרה היא <b>"חומר גלם → חיתוך → בניית פרומו בטיימליין"</b> —
+      אני ממליץ על <b>ExtendScript</b>.
+    </p>
+    <p style="margin:0">
+      תגיד לי: איזו גרסת פרמייר (CC 2024 / 2025)? וכמה קליפים ומאיפה החומר הגלם —
+      ואני מתחיל לבנות לך משהו שרץ.
+    </p>
+  </div>
+
+</div>
+</body>
+</html>
